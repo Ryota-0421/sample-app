@@ -1,0 +1,50 @@
+{
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "biomejs.biome",
+  "[javascript]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  },
+  "[javascriptreact]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  },
+  "[typescript]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  },
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  },
+  "editor.codeActionsOnSave": {
+    "source.fixAll.biome": "explicit"
+  },
+  "npm.exclude": ["**/cdk.out/**", "**/.next/**"],
+  "editor.codeLens": true,
+  "typescript.referencesCodeLens.enabled": true,
+
+  "terminal.integrated.gpuAcceleration": "off",
+  "terminal.integrated.scrollback": 4000,
+  "files.watcherExclude": {
+    "**/node_modules/**": true,
+    "**/.next/**": true,
+    "**/dist/**": true,
+    "**/build/**": true,
+    "**/coverage/**": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/.next": true,
+    "**/dist": true,
+    "**/build": true,
+    "**/coverage": true
+  },
+  // "prisma.pinToPrisma6": true,
+  "workbench.colorCustomizations": {
+    "titleBar.activeBackground": "#330032",
+    "titleBar.activeForeground": "#d5cfcf",
+    "titleBar.inactiveBackground": "#330032",
+    "titleBar.inactiveForeground": "#d5cfcf",
+    "activityBarBadge.background": "#330032"
+  },
+  "workbench.editor.enablePreviewFromCodeNavigation": false // Cursorでブラウザ開く機能を無効化
+}

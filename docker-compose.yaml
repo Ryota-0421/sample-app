@@ -1,0 +1,13 @@
+# データベース起動
+version: "3.8"
+services:
+  db:
+    container_name: "template-nextjs-rn-db-dev"
+    image: postgres:18
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=template_nextjs_rn_db
+      # - POSTGRES_HOST_AUTH_METHOD=trust
+    ports:
+      - "0.0.0.0:22222:5432"

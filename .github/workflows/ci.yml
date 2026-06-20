@@ -1,0 +1,47 @@
+name: CI
+on: push
+jobs:
+  test:
+    name: CI
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres
+        ports:
+          - 22222:5432
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      CI: true
+    steps:
+      - uses: actions/checkout@v3
+      - uses: jdx/mise-action@v2
+        with:
+          install: true
+          cache: true
+
+      - uses: actions/cache@v4
+        id: client-bun-cache
+        with:
+          path: "node_modules"
+          key: client-bun-${{ hashFiles('bun.lock') }}
+      # Bun の security scanner (Socket) は devDependency として配布されるため、
+      # node_modules が空の CI では scanner module が存在せず bun ci が失敗する
+      # (chicken-and-egg)。CI 上のみ scanner 設定を strip し、開発者ローカルの
+      # `bun add` / `bun install` 時に水際でブロックする運用とする。
+      - name: Strip security scanner config for CI bootstrap
+        run: sed -i '/^\[install\.security\]/,/^$/d' bunfig.toml
+      - run: bun ci
+      - name: Audit dependencies (advisory)
+        run: bun audit --prod --audit-level=high
+        continue-on-error: true
+      - run: cp .env.example .env
+      - run: bun run db:migrate
+      - run: bun run db:generate
+      - run: bun run lint:check
+      - run: bun run typecheck
+      - run: bun run build
+      - run: bun test --ignore "src/test"

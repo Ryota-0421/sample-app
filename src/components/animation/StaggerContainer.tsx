@@ -1,0 +1,57 @@
+'use client'
+
+import { motion } from 'motion/react'
+import type { ReactNode } from 'react'
+
+type StaggerContainerProps = {
+  children: ReactNode
+  staggerDelay?: number
+  className?: string
+}
+
+export const StaggerContainer = ({
+  children,
+  staggerDelay = 0.08,
+  className
+}: StaggerContainerProps) => (
+  <motion.div
+    initial="hidden"
+    animate="visible"
+    variants={{
+      hidden: {},
+      visible: {
+        transition: {
+          staggerChildren: staggerDelay
+        }
+      }
+    }}
+    className={className}
+  >
+    {children}
+  </motion.div>
+)
+
+export const StaggerItem = ({
+  children,
+  className
+}: {
+  children: ReactNode
+  className?: string
+}) => (
+  <motion.div
+    variants={{
+      hidden: { opacity: 0, y: 16 },
+      visible: {
+        opacity: 1,
+        y: 0,
+        transition: {
+          duration: 0.4,
+          ease: [0.25, 0.1, 0.25, 1]
+        }
+      }
+    }}
+    className={className}
+  >
+    {children}
+  </motion.div>
+)

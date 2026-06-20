@@ -1,0 +1,15 @@
+{
+  "name": "nextjs-reactnative-aws",
+  "version": "1.0.0",
+  "description": "AWS Infrastructure for Next.js + React Native Template",
+  "scripts": {
+    "login": "bash ./terraform/script/aws-login.sh",
+    "setup": "bash ./terraform/script/setup.sh",
+    "provision:dev": "bash ./terraform/script/provision.sh dev",
+    "provision:prod": "bash ./terraform/script/provision.sh prod",
+    "deploy:dev": "bash ./terraform/script/deploy.sh dev",
+    "deploy:prod": "bash ./terraform/script/deploy.sh prod",
+    "destroy:dev": "bash ./terraform/script/destroy.sh dev",
+    "reset:dev": "bun run destroy:dev && bun run provision:dev"
+  }
+}

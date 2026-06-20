@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <base target="_top" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>バグ報告フォーム</title>
+    <style>
+      :root {
+        --color-bg: #f5f6f8;
+        --color-surface: #ffffff;
+        --color-border: #d7dbe0;
+        --color-text: #1f2937;
+        --color-subtle: #6b7280;
+        --color-primary: #2563eb;
+        --color-primary-hover: #1d4ed8;
+        --color-danger: #dc2626;
+        --color-success: #047857;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 24px 16px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+          "Hiragino Sans", "Noto Sans JP", sans-serif;
+        background: var(--color-bg);
+        color: var(--color-text);
+        line-height: 1.6;
+      }
+      .container {
+        max-width: 640px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 8px;
+      }
+      .lead {
+        font-size: 14px;
+        color: var(--color-subtle);
+        margin: 0 0 24px;
+      }
+      form {
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+        padding: 24px;
+      }
+      .field {
+        margin-bottom: 20px;
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+      .required::after {
+        content: " *";
+        color: var(--color-danger);
+      }
+      input[type="text"],
+      input[type="email"],
+      textarea,
+      select {
+        width: 100%;
+        padding: 10px 12px;
+        font-size: 14px;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+        background: #fff;
+        color: inherit;
+        font-family: inherit;
+      }
+      textarea {
+        min-height: 120px;
+        resize: vertical;
+      }
+      input[type="file"] {
+        font-size: 13px;
+      }
+      .hint {
+        font-size: 12px;
+        color: var(--color-subtle);
+        margin-top: 4px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      @media (max-width: 480px) {
+        .row {
+          grid-template-columns: 1fr;
+        }
+      }
+      button {
+        width: 100%;
+        padding: 12px 16px;
+        font-size: 15px;
+        font-weight: 600;
+        color: #fff;
+        background: var(--color-primary);
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) {
+        background: var(--color-primary-hover);
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .message {
+        margin-top: 16px;
+        padding: 12px 14px;
+        border-radius: 8px;
+        font-size: 14px;
+        display: none;
+      }
+      .message.success {
+        background: #ecfdf5;
+        color: var(--color-success);
+        border: 1px solid #a7f3d0;
+      }
+      .message.error {
+        background: #fef2f2;
+        color: var(--color-danger);
+        border: 1px solid #fecaca;
+      }
+      .message.show {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>バグ報告フォーム</h1>
+      <p class="lead">
+        不具合の内容をお知らせください。送信後、担当者に自動通知されます。
+      </p>
+
+      <form id="bug-form">
+        <div class="row">
+          <div class="field">
+            <label for="reporterName" class="required">お名前</label>
+            <input id="reporterName" name="reporterName" type="text" required />
+          </div>
+          <div class="field">
+            <label for="reporterEmail" class="required">メールアドレス</label>
+            <input
+              id="reporterEmail"
+              name="reporterEmail"
+              type="email"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="summary" class="required">バグの概要</label>
+          <input
+            id="summary"
+            name="summary"
+            type="text"
+            placeholder="例：ログインボタンを押しても画面が遷移しない"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="details" class="required">詳細（再現手順・期待動作・実際の動作）</label>
+          <textarea
+            id="details"
+            name="details"
+            placeholder="1. ログイン画面を開く&#10;2. メールとパスワードを入力&#10;3. ログインボタンをクリック&#10;→ 期待：ダッシュボードへ遷移&#10;→ 実際：何も起こらない"
+            required
+          ></textarea>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="browser">ブラウザ / OS</label>
+            <input
+              id="browser"
+              name="browser"
+              type="text"
+              placeholder="例：Chrome 124 / macOS 14"
+            />
+          </div>
+          <div class="field">
+            <label for="url">発生URL</label>
+            <input
+              id="url"
+              name="url"
+              type="text"
+              placeholder="https://..."
+            />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="screenshot">スクリーンショット（任意）</label>
+          <input
+            id="screenshot"
+            name="screenshot"
+            type="file"
+            accept="image/*"
+          />
+          <p class="hint">最大 10MB / 画像ファイルのみ</p>
+        </div>
+
+        <button type="submit" id="submit-btn">送信する</button>
+        <div id="message" class="message"></div>
+      </form>
+    </div>
+
+    <script>
+      const form = document.getElementById('bug-form');
+      const submitBtn = document.getElementById('submit-btn');
+      const messageEl = document.getElementById('message');
+      const MAX_FILE_SIZE = 10 * 1024 * 1024;
+
+      function showMessage(type, text) {
+        messageEl.textContent = text;
+        messageEl.className = `message show ${type}`;
+      }
+
+      function readFileAsBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = reader.result;
+            const base64 = String(result).split(',')[1] || '';
+            resolve(base64);
+          };
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(file);
+        });
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        messageEl.className = 'message';
+        submitBtn.disabled = true;
+        submitBtn.textContent = '送信中...';
+
+        try {
+          const fd = new FormData(form);
+          const file = fd.get('screenshot');
+          let attachment = null;
+
+          if (file && file.size > 0) {
+            if (file.size > MAX_FILE_SIZE) {
+              throw new Error('ファイルサイズが10MBを超えています。');
+            }
+            const base64 = await readFileAsBase64(file);
+            attachment = {
+              name: file.name,
+              mimeType: file.type,
+              base64,
+            };
+          }
+
+          const payload = {
+            reporterName: fd.get('reporterName'),
+            reporterEmail: fd.get('reporterEmail'),
+            summary: fd.get('summary'),
+            details: fd.get('details'),
+            browser: fd.get('browser'),
+            url: fd.get('url'),
+            attachment,
+          };
+
+          await new Promise((resolve, reject) => {
+            google.script.run
+              .withSuccessHandler(resolve)
+              .withFailureHandler(reject)
+              .submitBugReport(payload);
+          });
+
+          form.reset();
+          showMessage(
+            'success',
+            'バグ報告を送信しました。ご協力ありがとうございます。',
+          );
+        } catch (err) {
+          console.error(err);
+          showMessage(
+            'error',
+            `送信に失敗しました：${err?.message ?? err}`,
+          );
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = '送信する';
+        }
+      });
+    </script>
+  </body>
+</html>

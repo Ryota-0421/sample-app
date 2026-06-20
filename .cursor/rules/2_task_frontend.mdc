@@ -1,0 +1,111 @@
+---
+description: フロントエンド実装をするときのルール。Next.js App Router、React コンポーネント、tRPC クライアントの実装方法を定義。
+globs: src/**/*.{ts,tsx}
+alwaysApply: false
+---
+フロントエンドで画面や機能を実装をするときのルールです。
+
+# 概要
+- NextjsのAppRouterを利用します。
+- /src配下にてフロントエンド実装をします。
+- pagesRouterは利用禁止。
+
+# ルール
+
+## ディレクトリ構成
+- **ページ作成**: `/src/app/[page]/page.tsx` にページコンポーネントを作成
+- **レイアウト**: `/src/app/[page]/layout.tsx` にレイアウトを作成
+- **ページ固有のコンポーネント**: `/src/app/[page]/` 直下に配置（例：`TodoList.tsx`）
+  - ファイル名：アッパーキャメルケース（例：`TodoList.tsx`, `TodoForm.tsx`）
+  - カスタムフック：キャメルケース（例：`useTodoAction.tsx`）
+  - tRPC のロジックはコンポーネント内に記述（シンプルに保つ）
+  - ロジックが複雑な場合のみカスタムフックに分離
+- **汎用コンポーネント**: `/src/components` に複数ページで利用するコンポーネントを作成
+- **定数**: `/src/const` に格納（アッパースネークケース）
+  - テキスト、KEY などの定数を定義
+- **汎用フック**: `/src/hooks` に複数ページで利用するカスタムフックを作成
+- **テスト**: `/src/test` に単体テストファイルを格納
+
+## コンポーネント設計
+- **ページ（page.tsx）**: 基本的にサーバーコンポーネントで実装
+  - データフェッチングは `serverApi()` を使用
+  - 認証が必要な場合は `supabase.auth.getUser()` で判定
+- **その他のコンポーネント**: 基本的にクライアントコンポーネントで実装
+  - `'use client'` を明示的に記述
+  - tRPC の `clientApi` を使用してデータフェッチング
+- **グローバル状態管理**: Zustand を使用
+
+## 品質チェック（重要）
+**実装完了後は必ず以下を実行してください**：
+1. `bun run typecheck` で型チェック
+2. `bun run lint:check` でコードフォーマット・リントチェック
+3. エラーがある場合は `bun run lint:fix` で自動修正
+4. **推奨**: checker サブエージェント（Task ツール）を呼び出して自動チェック
+
+
+# ライブラリ
+- Mantine
+- ReactHookForm
+- zod
+- zustand
+- trpc（@trpc/client、@trpc/next、@trpc/react-query）
+
+# コーディング
+## ページ
+- サーバーコンポーネントでserverApiを使ってフェッチをしてください。
+- UI実装はページディレクトリ直下にコンポーネントを配置してください（例：`./PostList.tsx`）
+- ログインが必要なページの場合は、supabase.auth.getUser()の返り値判断してください。
+
+例
+```tsx
+import { Flex } from '@mantine/core'
+import { PostList } from './PostList'
+import { createClient } from '~/lib/supabase/server'
+
+export default async function Home() {
+  const supabase = await createClient()
+  const { data } = await supabase.auth.getUser()
+
+  return (
+    <Flex
+      direction="column"
+      justify="space-between"
+      align="center"
+      p="6rem"
+      mih="100vh"
+    >
+      <PostList />
+    </Flex>
+  )
+}
+```
+
+
+## 一覧画面のコンポーネント
+- trpcからフェッチしてください。
+  - クライアントコンポーネントなら`const { data: posts, refetch } =clientApi.hoge.list.useQuery() `のように一覧取得してください。
+  - APIがなければ/server/router配下にルーターファイル作り、一旦ダミーデータを返すようにしてください。 例：[post.ts](mdc:server/router/post.ts) [user.ts](mdc:server/router/user.ts)
+- 指示がなければ基本的にcreatedAtで降順ソートしてください。
+例：`src/app/posts/PostList.tsx`、`src/app/users/UserList.tsx`
+- routerからの型をimportしてください。
+```tsx
+import type { PostListReturnType } from '~/server/router/post'
+```
+
+## 詳細画面コンポーネント
+- pathからデータのIDを取得し、trpcからデータ取得してください。
+
+## フォームコンポーネント
+- MantineとReactHookFormとzodを使って実装してください。
+- zodでリアルタイムでバリデーションしてください。エラーの場合は赤字で直下にエラー分を表示してください。
+- 送信時にLoadingを入れてください。
+- 送信成功時、失敗時にトースト通知を入れてください。
+例：`src/app/signin/SigninForm.tsx`、`src/app/posts/CreatePostForm.tsx`、`src/app/posts/UpdatePostForm.tsx`
+- schemaディレクトリのzodの型をimportしてください。
+```tsx
+import type { PostUpdateSchema } from '~/schema/post'
+```
+
+
+# テスト
+仕様が複雑なとき、関数の利用ケースが複数があるときはテストを書いてください。

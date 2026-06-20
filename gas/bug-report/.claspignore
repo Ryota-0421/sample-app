@@ -1,0 +1,5 @@
+# clasp push対象外
+**/**
+!appsscript.json
+!Code.js
+!index.html

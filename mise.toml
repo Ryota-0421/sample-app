@@ -1,0 +1,5 @@
+[tools]
+bun = "1.3.0"
+claude = "latest"
+node = "lts"
+uv = "latest"

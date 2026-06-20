@@ -1,0 +1,56 @@
+{
+  "cli": {
+    "version": ">= 7.6.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "SAMPLE_ENV": "SAMPLE_ENV",
+        "ORIGIN": "http://localhost:3000",
+        "SUPABASE_URL": "https://owqulfuifratdrqdiyom.supabase.co",
+        "SUPABASE_PUBLISHABLE_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im93cXVsZnVpZnJhdGRycWRpeW9tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MTExOTg5MjksImV4cCI6MjAyNjc3NDkyOX0.xa95259Jst7NQ1YPCe-99v4bNXoO2PdjkqAE4Ax2UYg"
+      }
+    },
+    "development-simulator": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "ios": {
+        "simulator": true
+      },
+      "env": {
+        "SAMPLE_ENV": "SAMPLE_ENV",
+        "ORIGIN": "http://localhost:3000",
+        "SUPABASE_URL": "https://owqulfuifratdrqdiyom.supabase.co",
+        "SUPABASE_PUBLISHABLE_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im93cXVsZnVpZnJhdGRycWRpeW9tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MTExOTg5MjksImV4cCI6MjAyNjc3NDkyOX0.xa95259Jst7NQ1YPCe-99v4bNXoO2PdjkqAE4Ax2UYg"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "env": {
+        "SAMPLE_ENV": "SAMPLE_ENV",
+        "ORIGIN": "http://localhost:3000",
+        "SUPABASE_URL": "https://owqulfuifratdrqdiyom.supabase.co",
+        "SUPABASE_PUBLISHABLE_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im93cXVsZnVpZnJhdGRycWRpeW9tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MTExOTg5MjksImV4cCI6MjAyNjc3NDkyOX0.xa95259Jst7NQ1YPCe-99v4bNXoO2PdjkqAE4Ax2UYg",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://51ab152da21fc2fd4ed115668522537d@o4509712200040448.ingest.us.sentry.io/4511347159203840",
+        "SENTRY_ORG": "if-tech-ae",
+        "SENTRY_PROJECT": "template-nextjs-rn-native"
+      }
+    },
+    "production": {
+      "env": {
+        "ORIGIN": "http://localhost:3000",
+        "SUPABASE_URL": "https://owqulfuifratdrqdiyom.supabase.co",
+        "SUPABASE_PUBLISHABLE_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im93cXVsZnVpZnJhdGRycWRpeW9tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MTExOTg5MjksImV4cCI6MjAyNjc3NDkyOX0.xa95259Jst7NQ1YPCe-99v4bNXoO2PdjkqAE4Ax2UYg",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://51ab152da21fc2fd4ed115668522537d@o4509712200040448.ingest.us.sentry.io/4511347159203840",
+        "SENTRY_ORG": "if-tech-ae",
+        "SENTRY_PROJECT": "template-nextjs-rn-native"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

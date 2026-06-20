@@ -1,0 +1,12 @@
+{
+  "minLines": 5,
+  "minTokens": 50,
+  "gitignore": true,
+  "reporters": ["console"],
+  "ignore": [
+    "**/*.spec.ts",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "prisma/migrations/**"
+  ]
+}

@@ -1,0 +1,100 @@
+---
+description: Prisma のルール。Prismaスキーマに基づく型の活用、必要なデータのみ取得するための select の使用、複数データベース処理時のトランザクション利用を定義。
+globs: prisma/**/*.prisma, src/server/**/*.{ts,tsx}
+---
+# Prisma のルール
+
+- Prisma スキーマで定義した model の型や enum の型・値をそのまま利用する。
+- 必要なデータのみを取得するため、include ではなく select を使用する。
+- トランザクション内で1件ずつ取得する処理を記載しない。
+- ビューの利用も検討する。
+
+
+
+# Notionコーディングマニュアル
+
+## Prismaスキーマのmodelの型を利用する
+
+```tsx
+❌
+type User = {
+	id string
+	name string
+	...
+}
+
+⭕
+import { User } 
+```
+
+---
+
+## Prismaスキーマのenumの型・値を利用する
+
+### Union型として利用
+
+```jsx
+import type { $Enums } from '$prisma/client'
+const hoge:$Enums.Hoge = "hoge"
+```
+
+### 値として利用
+
+```jsx
+import { $Enums } from '$prisma/client'
+const hoge = $Enums.Hoge
+```
+
+---
+
+## 必要なデータのみDBから取得する
+
+理由：
+
+`include` でデータを取得すると、指定した階層すべてのデータを取得してしまい、
+使用しすぎると処理が重たくなる可能性がある。
+`select` を使用し、必要なデータのみを取得するのが望ましい。
+
+```tsx
+❌
+return prisma.gachaEvent.findMany({
+  include: { // ここで'gachaEvent'のすべてのフィールドが取得される
+    gachaEventItems: {
+      include: {　// ここで'gachaEventItems'のすべてのフィールドが取得される
+        item: true
+      }
+    },
+    category: true,
+    gachaPlays: {
+      include: { // ここで'gachaPlays'のすべてのフィールドが取得される
+        userItems: true
+      }
+    }
+  }
+})
+ 
+⭕
+return prisma.gachaEvent.findMany({
+  select: { // selectで必要な値のみ取得する
+    id: true, // id,nameは必要に応じて取得
+    name: true,
+    category: true,
+    gachaEventItems: {
+      select: {
+        item: true
+      }
+    },
+    gachaPlays: {
+      select: {
+        userItems: true
+      }
+    }
+  }
+});
+```
+
+---
+
+### 一度に複数のテーブルのC/U/D処理を行う場合は、Prisma.Transactionを必ず使用する
+
+理由: 一連の処理を行う途中で例外が発生した場合、トランザクション内で処理しないと各処理でコミットが行われ、ロールバックが効かなくなるため

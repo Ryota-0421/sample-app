@@ -1,0 +1,77 @@
+# Dependencies
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Next.js
+.next
+out
+
+# Production
+build
+
+# Environment files
+.env*
+!.env.example
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Git
+.git
+.gitignore
+
+# Docker
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+# AWS Infrastructure (CDK / Terraform)
+aws/
+cdk/
+cdk.out
+
+# Testing
+coverage/
+.nyc_output
+
+# Misc
+README.md
+*.md
+!app/README.md
+
+# Native
+native/
+
+# Certificates
+certificates/
+
+
+# E2E
+e2e/
+playwright.config.ts
+
+# tRPC Panel (development only)
+src/app/api/trpc/panel/
+
+# Vercel
+.vercel
+
+# TypeScript build info
+*.tsbuildinfo
+
+# Logs
+logs
+*.log
+
+# Temporary files
+.tmp
+.temp

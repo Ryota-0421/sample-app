@@ -1,0 +1,13 @@
+pre-commit:
+  piped: true
+  commands:
+    lint-fix:
+      run: bun run lint:fix
+      stage_fixed: true
+    typecheck:
+      run: bun run typecheck
+
+pre-push:
+  commands:
+    build:
+      run: bun run build

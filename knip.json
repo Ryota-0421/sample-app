@@ -1,0 +1,25 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "playwright": false,
+  "entry": ["**/*.test.ts", "**/*.spec.ts"],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "server/**/*.ts",
+    "lib/**/*.{ts,tsx}",
+    "core/**/*.ts",
+    "schema/**/*.ts",
+    "util/**/*.ts",
+    "prisma/**/*.ts",
+    "const/**/*.ts",
+    "script/**/*.{ts,mjs,sh}"
+  ],
+  "exclude": [
+    "exports",
+    "types",
+    "nsExports",
+    "nsTypes",
+    "classMembers",
+    "enumMembers"
+  ],
+  "ignoreDependencies": ["@locator/webpack-loader"]
+}

@@ -1,0 +1,160 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["typedSql"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ユーザー：利用者と管理者
+// 作成：ユーザー（USER）が新規登録ページでsupabaseのユーザー作成時に同期
+// 更新：ユーザー（USER）がマイページでプロフィール更新 / 管理者（ADMIN）がロール変更
+// 削除：ユーザー（USER）がマイページで自分のアカウント削除 / 管理者（ADMIN）が管理画面で削除
+model User {
+  id     String @id // supabaseのuserId（UUID形式）
+  email  String @unique // メールアドレス（email形式、小文字に正規化）
+  name   String // 氏名（1-100文字 Web / 1-50文字 Native、英数字・日本語・スペースのみ）
+  role   Role   @default(USER) // ロール（"USER" | "ADMIN"）
+  avatar String @default("") // アバターURL（URL形式 or 空文字）
+  web    String @default("") // ウェブサイトURL（URL形式 or 空文字）
+  posts  Post[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([email]) // メールアドレスで検索（findUniqueを高速化）
+  @@index([role]) // ロールで絞り込み
+  @@index([createdAt]) // 作成日でソート
+  @@index([updatedAt]) // 更新日でソート
+}
+
+enum Role {
+  USER // 利用者
+  ADMIN // 管理者
+}
+
+// 記事：ブログ記事をフィードで表示する
+// 閲覧：誰でも公開記事を閲覧可能 / ユーザー（USER）が自分の非公開記事を閲覧
+// 作成：ユーザー（USER）が記事作成ページで作成
+// 更新：投稿者本人が記事詳細ページで更新
+// 削除：投稿者本人が記事詳細ページで削除
+// 管理：管理者（ADMIN）が管理画面で全投稿を一覧表示
+model Post {
+  id        String  @id @default(cuid())
+  title     String // タイトル（1-100文字）
+  content   String // 内容（1-10000文字）
+  published Boolean @default(false) // 公開設定（true: 公開、false: 下書き）
+  authorId  String // 投稿者のユーザーID（UUID形式）
+  author    User   @relation(fields: [authorId], references: [id], onDelete: Cascade) // ユーザー削除時に記事もCascade削除
+  tags      PostTag[] // タグとの中間テーブル
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([createdAt]) // 一覧で降順ソート
+  @@index([published]) // 公開設定で絞り込み
+  @@index([authorId]) // ユーザーで絞り込み
+  @@index([published, createdAt]) // 公開記事を新しい順で取得（複合インデックス）
+  @@index([authorId, createdAt]) // ユーザーの記事を新しい順で取得（複合インデックス）
+  @@index([title]) // タイトルで検索
+}
+
+// タグ：記事に付与するタグ
+// 閲覧：誰でも一覧・詳細を閲覧可能
+// 作成：管理者（ADMIN）が管理画面で作成
+// 更新：管理者（ADMIN）が管理画面で更新
+// 削除：管理者（ADMIN）が管理画面で削除（使用中チェックあり）
+model Tag {
+  id        String    @id @default(cuid())
+  name      String    @unique // タグ名（1-30文字、一意）
+  slug      String    @unique // URL用スラッグ（1-30文字、/^[a-z0-9-]+$/、一意）
+  color     String    @default("#000000") // タグの色（HEX形式: #RRGGBB、/^#[0-9A-Fa-f]{6}$/）
+  posts     PostTag[] // 投稿との中間テーブル
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([slug]) // スラッグで検索
+  @@index([name]) // タグ名で検索
+  @@index([createdAt]) // 作成日でソート
+}
+
+// 投稿とタグの中間テーブル（多対多）
+// 操作：投稿の作成・更新時にユーザー（USER）が設定
+model PostTag {
+  id        String   @id @default(cuid()) // CUID形式
+  postId    String // 投稿ID（CUID形式）
+  tagId     String // タグID（CUID形式）
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade) // 投稿削除時にCascade削除
+  tag       Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade) // タグ削除時にCascade削除
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([postId, tagId]) // 同じ投稿に同じタグは一つだけ
+  @@index([postId]) // 投稿で絞り込み
+  @@index([tagId]) // タグで絞り込み
+}
+
+// リアルタイム：リアルタイムでデータを取得するテスト（DEV用）
+// CRUD：ユーザー（USER）がリアルタイムページで操作
+model Realtime {
+  id        String   @id @default(uuid()) // UUID v4形式
+  string    String   @default("") // テスト文字列（最大500文字）
+  number    Int      @default(0) // テスト数値（整数、-999999999〜999999999）
+  boolean   Boolean  @default(false) // テストフラグ
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([createdAt]) // 作成日でソート
+}
+
+// チャットメッセージ：リアルタイムチャット機能（DEV用）
+// 閲覧・送信：誰でも可能（publicProcedure）
+model ChatMessage {
+  id        String   @id @default(uuid()) // UUID v4形式
+  userName  String   // 投稿者名（1-50文字）
+  message   String   // メッセージ内容（1-1000文字）
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([createdAt]) // 作成日でソート（新しいメッセージ順）
+}
+
+// 位置情報：ユーザーの位置情報履歴を記録
+// 作成：ユーザー（USER）がアプリで位置追跡時に自動保存（単件 or バッチ最大100件/回）
+// 閲覧：ユーザー（USER）が自分の位置履歴を取得（最大1000件）
+// 削除：30日以上古いデータは自動削除（バッチ処理）
+model Location {
+  id        String   @id @default(uuid()) // UUID v4形式
+  userId    String   // ユーザーID（UUID形式）
+  latitude  Float    // 緯度（-90〜90）
+  longitude Float    // 経度（-180〜180）
+  altitude  Float?   // 高度（メートル、任意）
+  accuracy  Float?   // 精度（メートル、正の数、任意）
+  speed     Float?   // 速度（m/s、0以上、任意）
+  heading   Float?   // 方位（度、0〜360、任意）
+  timestamp DateTime // 位置情報取得時刻（UTC）
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([userId, timestamp])
+  @@index([timestamp])
+}
+
+// 位置設定：ユーザーごとの位置追跡設定
+// 取得・更新：ユーザー（USER）が設定画面で操作
+model LocationSettings {
+  id             String   @id @default(uuid()) // UUID v4形式
+  userId         String   @unique // ユーザーID（1ユーザー1設定）
+  isEnabled      Boolean  @default(false) // 追跡有効化
+  accuracy       String   @default("balanced") // 精度（"high" | "balanced" | "low"）
+  updateInterval Int      @default(5000) // 更新間隔（ミリ秒、1000〜60000）
+  distanceFilter Int      @default(10) // 距離フィルター（メートル、1〜1000）
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([userId])
+}

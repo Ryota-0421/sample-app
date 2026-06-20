@@ -1,0 +1,331 @@
+---
+description: コード品質チェックに関するルール。Biome、TypeScript、Git Hooks、checker サブエージェントの活用について定義。
+globs: **/*.{ts,tsx,js,jsx}
+alwaysApply: true
+---
+# コード品質チェックのルール
+
+このプロジェクトでは、コード品質を維持するために複数のツールを組み合わせて使用します。
+
+## 必須チェック項目
+
+### 1. TypeScript 型チェック
+
+**実行コマンド**：
+```bash
+bun run typecheck
+```
+
+**チェック内容**：
+- 型エラーの検出
+- any 型の使用チェック
+- 未使用変数の検出
+- 型の整合性確認
+
+**ルール**：
+- **any 型は絶対に使用しない**
+- **interface ではなく type を使用する**
+- **enum ではなく Union 型を使用する**
+- **undefined を使用する（null は例外的に）**
+
+### 2. Biome（フォーマット・Lint）
+
+**実行コマンド**：
+```bash
+# チェックのみ
+bun run lint:check
+
+# 自動修正
+bun run lint:fix
+```
+
+**コーディング規約**：
+- インデント: 2スペース
+- 引用符: シングルクォート
+- セミコロン: なし
+- 行の長さ: 80文字
+
+**チェック内容**：
+- コードフォーマット（Prettier 相当）
+- Lint チェック（ESLint 相当）
+- セキュリティチェック
+- ベストプラクティスの検証
+
+**設定ファイル**: `biome.json`
+
+### 3. Git Hooks（自動実行）
+
+**実行タイミング**: コミット前
+
+**チェック内容**：
+```bash
+# .simple-git-hooks.json
+{
+  "pre-commit": "bun run typecheck && bun run lint:check"
+}
+```
+
+**インストール**：
+```bash
+# 初回セットアップ時
+bun run setup
+
+# またはマニュアルでインストール
+npx simple-git-hooks
+```
+
+**注意**：
+- **Git Hooks を無効にしないでください**
+- エラーがある場合はコミットできません
+- エラーを修正してから再度コミットしてください
+
+## checker サブエージェントの活用
+
+### checker エージェントとは
+
+checker エージェントは、コード品質チェックを自動化するサブエージェントです。
+
+**役割**：
+- TypeScript 型チェック（`bun run typecheck`）
+- Biome リンターチェック（`bun run lint:check`）
+- エラー分析と修正提案
+- 自動修正（`bun run lint:fix`）
+
+### 使用タイミング
+
+**必須**：
+- ✅ ts/tsx ファイルを変更した後
+- ✅ 実装完了後
+- ✅ コミット前
+
+**推奨**：
+- ✅ 大規模な変更後
+- ✅ リファクタリング後
+
+### 呼び出し方
+
+Task ツールを使用して checker エージェントを呼び出します：
+
+```
+Task ツールを使用:
+- subagent_type: "checker"
+- prompt: "コード品質チェックを実行してください"
+- description: "Code quality check"
+```
+
+### checker エージェントのワークフロー
+
+1. **型チェック実行**
+   ```bash
+   bun run typecheck
+   ```
+
+2. **Biome チェック実行**
+   ```bash
+   bun run lint:check
+   ```
+
+3. **エラー分析**
+   - エラーメッセージを解析
+   - 原因を特定
+   - 修正方法を提案
+
+4. **自動修正**
+   ```bash
+   bun run lint:fix
+   ```
+
+5. **再チェック**
+   - すべてのエラーが解消されるまで繰り返し
+
+## 実装ワークフロー
+
+### 0. ドキュメント確認
+実装前に必ず以下を確認：
+- プロジェクトの概要: `docs/requirement/overview.md`
+- 機能仕様: `docs/requirement/features.md`
+- 画面仕様: `docs/requirement/screens.md`
+
+### 1. 実装計画
+- 機能IDまたは画面IDを基に実装範囲を特定
+- テストケースを洗い出し
+- TodoWrite ツールでタスクを管理
+
+### 2. 実装
+- 既存のコードパターンを参考に実装
+- any 禁止、interface 禁止、enum 禁止
+- 型エラーは無視せずに解消
+
+### 3. コードフォーマット
+```bash
+bun run lint:fix
+```
+
+### 4. 型チェック
+```bash
+bun run typecheck
+```
+
+### 5. テスト
+- 単体テスト: `bun run test:unit`
+- E2Eテスト（必要に応じて）: `bunx playwright test`
+- ブラウザテスト（フロントエンドの変更時）
+
+### 6. 品質チェック（重要）
+**実装完了後は必ず checker サブエージェントを呼び出してください**
+
+### 7. コミット
+```bash
+git add .
+git commit -m "feat: 機能名を追加 (#TSK-123)"
+```
+
+## エラー対応
+
+### 型エラーが出た場合
+
+1. **エラーメッセージを確認**
+   ```bash
+   bun run typecheck
+   ```
+
+2. **原因を特定**
+   - 型が正しく定義されているか
+   - any 型を使用していないか
+   - 型の整合性が取れているか
+
+3. **修正**
+   - 適切な型を定義
+   - 型アサーション（as）は最小限に
+
+4. **再チェック**
+   ```bash
+   bun run typecheck
+   ```
+
+### Biome エラーが出た場合
+
+1. **自動修正を試す**
+   ```bash
+   bun run lint:fix
+   ```
+
+2. **残ったエラーを確認**
+   ```bash
+   bun run lint:check
+   ```
+
+3. **手動で修正**
+   - セキュリティの問題
+   - ロジックの問題
+   - ベストプラクティス違反
+
+### どうしても解決できない場合
+
+1. **checker サブエージェントに相談**
+   - エラー分析
+   - 修正方法の提案
+
+2. **@ts-ignore の使用（最終手段）**
+   ```tsx
+   // ライブラリとして不整合が発生するため、チェック除外にする
+   // 理由: [具体的な理由を記載]
+   // @ts-ignore
+   const getSample = ...
+   ```
+
+   **注意**：
+   - 作業者の独断で使用しない
+   - 必ずテックリード・シニアエンジニアに相談
+   - 理由を明確にコメントで記載
+
+## CI/CD でのチェック
+
+GitHub Actions で自動実行される品質チェック：
+
+```yaml
+# .github/workflows/ci.yml
+- name: Type check
+  run: bun run typecheck
+
+- name: Lint check
+  run: bun run lint:check
+
+- name: Build check
+  run: bun run build
+
+- name: Test
+  run: bun run test:unit
+```
+
+すべてのチェックが通らないと、マージできません。
+
+## ベストプラクティス
+
+### 1. コミット前に必ずチェック
+- Git Hooks が自動実行されます
+- エラーがある場合は修正してからコミット
+
+### 2. 実装完了後は checker エージェント
+- 型チェックと Biome チェックを自動実行
+- エラーがある場合は修正を提案
+
+### 3. any 型は絶対に使用しない
+```tsx
+❌ Bad
+const data: any = getData()
+
+⭕ Good
+type Data = { id: string; name: string }
+const data: Data = getData()
+```
+
+### 4. as（型アサーション）は最小限に
+```tsx
+❌ Bad
+const user = data as User
+
+⭕ Good
+type User = { id: string; name: string }
+const user: User = data
+```
+
+### 5. エラーは無視しない
+- すべてのエラーを解消してからコミット
+- 不明なエラーは checker エージェントに相談
+
+## 参考コマンド一覧
+
+```bash
+# 型チェック
+bun run typecheck
+
+# Biome チェック
+bun run lint:check
+
+# Biome 自動修正
+bun run lint:fix
+
+# 単体テスト
+bun run test:unit
+
+# E2Eテスト
+bunx playwright test
+
+# ビルド
+bun run build
+
+# すべてのチェック（CI相当）
+bun run typecheck && bun run lint:check && bun run test:unit && bun run build
+```
+
+## まとめ
+
+**重要なポイント**：
+1. ✅ ts/tsx ファイル変更後は必ず `typecheck` と `lint:check` を実行
+2. ✅ 実装完了後は checker サブエージェントを呼び出す
+3. ✅ any 型、interface、enum は使用しない
+4. ✅ エラーは必ず解消してからコミット
+5. ✅ Git Hooks を無効にしない
+
+これらのルールを守ることで、高品質なコードを維持できます。

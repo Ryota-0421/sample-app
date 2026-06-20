@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugins.json",
+  "plugins": [
+    {
+      "name": "typescript-lsp",
+      "marketplace": "claude-plugins-official",
+      "version": "1.0.0"
+    },
+    {
+      "name": "vtsls",
+      "marketplace": "claude-code-lsps",
+      "version": "1.0.0"
+    },
+    {
+      "name": "vscode-html-css",
+      "marketplace": "claude-code-lsps",
+      "version": "1.0.0"
+    },
+    {
+      "name": "frontend-design",
+      "marketplace": "claude-plugins-official"
+    },
+    {
+      "name": "code-review",
+      "marketplace": "claude-plugins-official"
+    },
+    {
+      "name": "security-guidance",
+      "marketplace": "claude-plugins-official"
+    },
+    {
+      "name": "figma",
+      "marketplace": "claude-plugins-official",
+      "version": "1.0.0"
+    },
+    {
+      "name": "serena",
+      "marketplace": "claude-plugins-official"
+    },
+    {
+      "name": "context7",
+      "marketplace": "claude-plugins-official"
+    },
+    {
+      "name": "claude-mem",
+      "marketplace": "thedotmack",
+      "version": "8.2.5"
+    }
+  ]
+}

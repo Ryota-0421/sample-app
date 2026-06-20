@@ -1,0 +1,10 @@
+version: 2
+updates:
+  - package-ecosystem: "bun"
+    directory: "/"  # ルートディレクトリ
+    schedule:
+      interval: "daily"
+  - package-ecosystem: "bun"
+    directory: "/native"
+    schedule:
+      interval: "daily"

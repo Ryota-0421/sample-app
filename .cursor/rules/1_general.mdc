@@ -1,0 +1,304 @@
+---
+description: プロジェクト全体のアーキテクチャ、技術スタック、フォルダ構成を定義。すべてのファイルに適用される基本ルール。
+globs: **/*.{ts,tsx,js,jsx}
+alwaysApply: true
+---
+# 環境
+- Nextjs → Vercel
+- DB → Supabase Postgres(Prisma)
+- Auth → Supabase Auth
+- Storage → Supabase Storage
+- CI/CD → GitHub Actions
+
+
+### ローカル環境で開発する。
+```
+bun dev
+```
+ローカル環境：[http://localhost:3000](mdc:http:/localhost:3000)
+
+## CI/CD
+
+GitHub Actions を利用して CI/CD を行う。
+
+### CI: コミット時に品質チェック
+
+- Type: `bun run typecheck`
+- Lint: `bun run lint:check`
+- Format: `bun run lint:check`
+- Build: `bun run build`
+- 単体テスト: `bun run test`
+
+
+# アーキテクチャ
+
+## 大枠
+
+- web フロント: `/src`
+- native: `/native`
+- api: `/server`
+- db: `/prisma`
+
+## フォルダー構成
+
+- `.github`：GitHub Actions の設定
+- `.vercel`：Vercel の設定
+- `.vscode`：VS Code の設定
+- `/public`：静的ファイル
+- `/@types`:d.ts ファイル、nextjs-routes.d.ts は、ページが増えたり、API を追加した際などに自動で変更が反映されるため、自分の修正で変更が発生する場合は、必ず commit に含めること
+- `/prisma`：Prisma のスキーマファイル
+  - `schema.prisma`：データベースのテーブルのモデルを定義したスキーマファイル。
+    `bun run db:migrate`でデータベースのマイグレーション
+    `bun run db:generate`で Prisma の型ファイルを生成
+  - `seed.ts`：データベースの初期データを投入するためのコードをまとめたファイル。
+    `bun run db:seed`で実行
+- `/lib`：ライブラリ：初期化・設定して export して利用できるようにする。
+  - `/supabase`: Supabase のフロント、サーバークライアント設定
+  - `/trpc`: tRPC の Web、Native、サーバークライアント設定
+- `/util`：便利な変数、関数
+  - `env.ts`：環境変数
+  - `index.ts`：便利な関数
+- `/src`：Web アプリのソースコード
+  - `/app`: Next.js App Router のディレクトリ
+    - `/api`：API 関連（trpc を使うので基本使わない）
+      - `trpc/[trpc]/route.ts`：trpc のエンドポイント
+    - `/[page]`：各ページディレクトリ
+      - `page.tsx`：ページコンポーネント（基本サーバーコンポーネント）
+      - `layout.tsx`：レイアウトコンポーネント
+      - `TodoList.tsx`：ページ固有のコンポーネント（アッパーキャメルケース）
+      - `useTodoAction.tsx`：ページ固有のカスタムフック（キャメルケース）
+        - tRPC のコードを使うことでシンプルになるため、ページ直下に配置
+        - ロジックが複雑な場合のみカスタムフックに分離
+  - `/components`：複数ページで使う汎用コンポーネント
+  - `/const`：定数（アッパースネークケース）
+    - `config.ts`：設定
+    - `key.ts`：cookie や localStorage のキー
+  - `/hooks`：複数ページで使う汎用カスタムフック
+  - `/test`：テストコードを集約
+- `/types`：フロント、バックエンドの型定義
+- `/schema`：フロント、バックエンドのバリデーションスキーマの定義
+- `/server`：API サーバー
+  - `/router`：trpc のルーティング設定
+    - `/[ドメインオブジェクト名].ts`：2 階層目でルーティング設定
+      - 2 階層以上細かく分けられるので、
+      - あまりファットコントローラー気にせずに、ここにロジックを入れて良い。
+      - ロジックが複雑な場合は、service 層に分ける
+  - `/repository`：データベース操作オブジェクト
+    - `[table名].ts`：テーブルごとにリポジトリを作成
+  - `/middleware`：tRPC のミドルウェア
+    - `auth.ts`：認証・認可ミドルウェア
+
+# 技術選定
+
+## ライブラリ
+
+### コア技術スタック
+- [VS Code](https://code.visualstudio.com): エディタ
+- [Bun](https://bun.sh): ランタイム・プロジェクト管理・テストツール
+- [TypeScript](https://www.typescriptlang.org): 型付け
+- [React](https://ja.reactjs.org): フロントエンドライブラリ
+- [Next.js 15](https://nextjs.org): React フレームワーク（App Router）
+- [React Native](https://reactnative.dev): ネイティブアプリフレームワーク
+- [Expo 52](https://expo.dev): React Native 開発プラットフォーム
+
+### バックエンド・API
+- [tRPC v11](https://trpc.io): 型安全な API クライアント・サーバー
+- [Prisma](https://www.prisma.io): ORM（PostgreSQL 接続）
+- [PostgreSQL](https://www.postgresql.org): データベース
+- [Supabase](https://supabase.com): 認証・データベースホスティング
+
+### UI・スタイリング
+- [Mantine UI](https://ui.mantine.dev): Web UI ライブラリ
+- [tamagui](https://tamagui.dev): React Native UI ライブラリ（ユニバーサル対応）
+
+### 開発ツール・品質管理
+- [Biome](https://biomejs.dev/ja): フォーマット・Lint（ESLint + Prettier の代替）
+  - インデント: 2スペース
+  - 引用符: シングルクォート
+  - セミコロン: なし
+  - 行の長さ: 80文字
+- [simple-git-hooks](https://github.com/toplenboren/simple-git-hooks): Git フック（コミット時に自動チェック）
+
+### バリデーション・フォーム
+- [Zod](https://zod.dev): スキーマバリデーション
+- [react-hook-form](https://react-hook-form.com): フォーム管理
+
+### その他ユーティリティ
+- [nextjs-routes](https://github.com/tatethurston/nextjs-routes): Next.js ルーティング型安全
+- [React Query](https://tanstack.com/query): サーバー状態管理（tRPC経由）
+- [Zustand](https://zustand-demo.pmnd.rs): クライアント状態管理
+- [dayjs](https://day.js.org): 日時操作
+- dotenv: 環境変数管理
+
+### インフラ・CI/CD
+- [Vercel](https://vercel.com): Web アプリホスティング
+- [EAS (Expo Application Services)](https://expo.dev/eas): ネイティブアプリビルド・配信
+- [GitHub Actions](https://docs.github.com/ja/actions): CI/CD
+- [Docker](https://www.docker.com): ローカル開発環境（PostgreSQL コンテナ）
+
+## 型定義とスキーマ定義のルール
+
+プロジェクト内での型定義とスキーマ定義に関する統一ルールを以下に示します。これにより、フロントエンドとバックエンド間での一貫性を保ち、メンテナンス性を向上させます。
+
+### 型定義のルール
+
+- **ディレクトリ構成**
+
+  - 型定義は`/types`ディレクトリ内に配置します。
+  - ドメインごとにサブディレクトリを作成し、関連する型を整理します。
+  - index.ts に集約し、~types で呼び出せるように設定してください。
+
+- **命名規則**
+
+  - 型名は`PascalCase`を使用します。
+  - 意味のある具体的な名前を付け、`User`, `Product`, `Order`などとします。
+
+- **API から取得するデータの型**
+
+  - API から取得するデータの型については、基本的に Repository のメソッドの戻り値の型を設定して、フロントエンドでも利用してください。
+    【サンプル】
+
+  ```ts
+  export type FindEngagedSubcontractorsReturnType = inferProcedureOutput<typeof userRepository.findEngagedSubcontractors>
+  
+  export const userRepository = {
+    async findEngagedSubcontractors(projectId: string) {
+      try {
+        return await prisma.user.findFirst({
+          where: {
+            role: "SUBCONTRACTOR",
+            subcontractorEntries: {
+              some: {
+                projectId: projectId,
+                status: "ACCEPTED",
+              },
+            },
+          },
+        });
+      } catch (error) {
+        console.error(
+          `プロジェクトID ${projectId} の担当下請け業者取得中にエラーが発生しました:`,
+          error
+        );
+        throw new Error("担当下請け業者の取得に失敗しました");
+      }
+    },
+  };
+  ```
+
+### スキーマ定義のルール
+
+**使用ライブラリ**
+
+- バリデーションスキーマは`Zod`を使用します。
+
+- **ディレクトリ構成**
+
+  - スキーマ定義は`/schema`に配置し、フロントエンドとバックエンドで共有します。
+
+- **命名規則**
+  - スキーマ名は`<Entity>Schema`とし、たとえば`UserSchema`, `ProductSchema`とします。
+- **型の推論**
+
+  - `Zod`の`infer`を使用して TypeScript 型を生成し、型とスキーマの整合性を保ちます。
+
+- **共有**
+  - フロントエンドではフォームバリデーションに、バックエンドでは API リクエストのバリデーションに同一スキーマを使用します。
+- **拡張性**
+  - 必要に応じて、スキーマにカスタムバリデーションやトランスフォーメーションを追加します。
+
+### ベストプラクティス
+
+- **一貫性の維持**
+  - 型定義とスキーマ定義は常に最新の状態に保ち、変更があった際はフロントエンドとバックエンド双方に反映させます。
+- **コミット前の確認**
+  - 型やスキーマを変更する際は、関連する部分が正しく動作するか必ずテストを実施してください。
+- **ドキュメントの更新**
+  - 新しい型やスキーマを追加した際は、README や関連ドキュメントも更新し、チーム全体で共有します。
+
+## VS Code 拡張機能
+
+- Code Spell Checker: スペルチェック
+- Biome: フォーマット・Lint
+- Todo Tree: TODO コメントを表示 `// TODO: explain` で表示
+- GitLens: Git の情報表示
+- DotENV: .env ファイルのシンタックスハイライト
+- prisma: prisma.schema のシンタックスハイライト
+- Auto Rename Tag: 閉じタグを変更すると開始タグも変更される
+- Docker: Dockerfile のシンタックスハイライトと補完。Docker パネル追加。
+- GitHub Copilot: AI コード補完
+- GitHub Actions: GitHub Actions のシンタックスハイライト
+- Change Case: キャメルケース、スネークケース、パスカルケースなどの変換
+  `Cmd + Shift + P`でコマンドパレットから`Change Case`と打って変換
+- color-highlight: カラーコードをプレビュー
+
+## tRPC
+
+1. API 設定：`/server/router.ts`にルーターとリクエスト/レスポンスの型を設定する。
+2. クライアント設定：`/lib/trpc`にてクライアント設定
+
+### 用途
+
+- クライアントコンポーネントから叩く場合には`clientApi`を使う。
+- Native アプリから叩く場合には`nativeApi`を使う。
+- サーバーコンポーネントから叩く場合には`serverApi`を使う。
+  - ※認証が必要なメソッドは getIsLoggedIn を使って認証を確認しないとページごとレンダリングエラーになる
+
+# Auth
+
+サーバーサイドで認証するため、Supabase 認証サービスで認証し、SessionCookie を使ってサーバー側で認証する。
+
+## 認証フロー
+
+1. Supabase 認証サービスにて認証してサーバーへ送信 `/src/hooks/supabaseAuth.ts signin()`
+2. サーバーミドルウェアにて検証後、SessionCookie を発行 `/src/middleware.ts`
+3. クライアントを使って API を叩くときはセッション Cookie を使ってサーバー認証 `/server/middleware/supabaseAuth.ts`
+4. Supabase ログアウト時にページリロードしてセッション Cookie を更新（削除） `/src/hooks/supabaseAuth.ts signout()`→`/src/middleware.ts`
+
+## ユーザー新規登録（NativeApp）
+
+1. Supabase 認証サービスにて新規登録
+2. Supabase 認証サービスの sessionCookie でサーバーサイド認証
+3. Supabase 認証サービスの accessToken をデコードして、sub を取得し、userId としてユーザー情報を登録
+
+## ユーザー新規登録（WebApp）
+
+1. Supabase 認証サービスにて新規登録
+2. Supabase 認証サービスの sessionCookie でサーバーサイド認証
+3. リダイレクト(/new-user)でセッションからユーザー情報を取得し、DB にユーザーを登録
+   ※このタイミング DB の USER の ID に supabase の userID を登録する
+
+## 管理者の新規登録
+
+1. Supabase 認証サービスにて手動で新規登録（auto confirm を使用）
+2. DB に接続し、User テーブルに登録した email アドレスと id と任意の名前と権限を登録する（そのほかアプリにおいて管理者に必要な情報があれば、追加する）
+3. id については、supabase の user 情報で確認(id)を活用する
+   ※middleware で取得する userId が supabase の userId のため、DB にも supabase の userId を設定しておく
+   ※ローカル環境については、seed データで投入されるように設定されているため修正する
+
+## 認可フロー
+
+1. クライアントがサーバーにリクエストを送信（SessionCookie を含む）
+2. サーバーは SessionCookie を使って認証
+3. SessionCookie からユーザー情報を取得して認可
+
+### 認可ミドルウェア
+
+| tRPC の Procedure | 認証 | 説明               |
+| ----------------- | ---- | ------------------ |
+| publicProcedure   | No   | 認証不要           |
+| userProcedure     | Yes  | 自分自身の認可     |
+| adminProcedure    | Yes  | 管理ユーザーの認可 |
+
+### DATETIME の処理について
+
+prisma を使用しているため、DB への日時の保存が UTC となるため、基本的に UTC での登録を行う。
+また、正確の日時の反映のため、JST への変換処理は、フロントエンドで行う
+
+## レスポンシブデザインの設定 ※プロジェクトごとに定義する
+
+### Mantine UI ブレークポイントの使用
+
+このプロジェクトではレスポンシブデザインを実現するために、Mantine UI が提供するデフォルトのブレークポイントを採用する。
+
+SP に適したスタイルは、xs ブレークポイント（576px）を基準に設定する。

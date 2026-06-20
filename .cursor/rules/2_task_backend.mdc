@@ -1,0 +1,160 @@
+---
+description: サーバーサイドのAPI実装をするときのルール。tRPC Router、Repository、Prisma、スキーマ定義の実装方法を定義。
+globs: server/**/*.{ts,tsx}, schema/**/*.ts, prisma/**/*.prisma
+alwaysApply: false
+---
+バックエンドでAPIやDBを実装をするときのルールです。
+
+# 概要
+このプロジェクトのバックエンドは、tRPC を使った型安全な API サーバーです。
+
+**アーキテクチャ**：
+```
+ミドルウェア → コントローラー（Router） → （サービス） → リポジトリ → DB
+```
+
+**基本方針**：
+- リポジトリパターンでデータアクセスを抽象化
+- ビジネスロジックが複雑な場合はサービス層を追加
+- 型安全性を最優先（any 型禁止、undefined 使用）
+- トランザクション処理は必ず Prisma Transaction を使用
+
+# ルール
+
+## テスト
+- 単体テストファイルは `/src/test` に格納
+
+## 品質チェック（重要）
+**実装完了後は必ず以下を実行してください**：
+1. `bun run typecheck` で型チェック
+2. `bun run lint:check` でコードフォーマット・リントチェック
+3. エラーがある場合は `bun run lint:fix` で自動修正
+4. **推奨**: checker サブエージェント（Task ツール）を呼び出して自動チェック
+
+# ディレクトリ構成
+- `/schema`：フロント、バックエンドのバリデーションスキーマの定義
+- `/server`:API サーバー
+  - `/router`:trpc のルーティング設定（コントローラー）
+    - `/[ドメインオブジェクト名].ts`:2 階層目でルーティング設定
+      - 2 階層以上細かく分けられるので、
+      - あまりファットコントローラー気にせずに、ここにロジックを入れて良い。
+      - ロジックが複雑な場合は、service 層に分ける
+  - `/repository`：データベース操作オブジェクト
+    - `[table名].ts`：テーブルごとにリポジトリを作成
+  - `/middleware`:tRPC のミドルウェア
+    - `auth.ts`：認証・認可ミドルウェア
+
+# ライブラリ
+- zod
+- @trpc/server
+- @supabase/ssr
+- @prisma/client
+
+# コーディング
+
+## ミドルウェア(/server/middleware)
+
+- ログ
+- 認証・認可 [supabaseAuth.ts](mdc:server/middleware/supabaseAuth.ts)
+
+## コントローラー(/server/router)
+責務：リクエストを受け取り、リポジトリ、サービスを呼び出し、レスポンスを返す。
+- ドメインごとにファイル分けする。 例： [post.ts](mdc:server/router/post.ts) [user.ts](mdc:server/service/user.ts)
+- 認証認可ごとにprocedureを分ける。
+  - ユーザー認証が必要:userProcedure
+  - 管理者認可が必要:adminProcedure
+- メソッドは簡潔に（list,find,create,update,put,delete）
+- zodでバリデーションする
+
+
+## サービス
+責務：サービス、リポジトリを呼び出して、複雑なロジックを実装する。
+- ドメインごとにファイル分けする。 [user.ts](mdc:server/service/user.ts)
+- トランザクション処理を実装する。
+
+## リポジトリ
+Prismaクライアントを使ってDB操作する
+- ドメインごとにファイル分けする。 [post.ts](mdc:server/repository/post.ts) [user.ts](mdc:server/repository/user.ts)
+- メソッド名は、基本的にPrismaのメソッド名を踏襲する。(`findMany`,`findUnique`など)
+- 引数はPrismaの自動生成型を利用する。（`Prisma.PostCreateManyInput`や`Prisma.PostUpdateInput`など）
+- 返り値は~/prisma/prismaClientの自動生成型を利用する
+
+## DBスキーマ
+[schema.prisma](mdc:prisma/schema.prisma)にて定義してマイグレーションする。
+[seed.ts](mdc:prisma/seed.ts)にてシード管理
+
+
+## API 実装パターン
+
+### 一覧取得（list）
+```ts
+// server/router/post.ts
+export const postRouter = router({
+  list: publicProcedure
+    .query(async () => {
+      return await postRepository.findMany({
+        orderBy: { createdAt: 'desc' } // 基本はcreatedAtで降順
+      })
+    })
+})
+```
+
+### 詳細取得（find）
+```ts
+// server/router/post.ts
+export const postRouter = router({
+  find: publicProcedure
+    .input(z.object({ id: z.string() }))
+    .query(async ({ input }) => {
+      return await postRepository.findUnique({
+        where: { id: input.id }
+      })
+    })
+})
+```
+
+### 作成（create）
+```ts
+export const postRouter = router({
+  create: userProcedure // 認証が必要
+    .input(PostCreateSchema) // zodスキーマでバリデーション
+    .mutation(async ({ input, ctx }) => {
+      return await postRepository.create({
+        data: {
+          ...input,
+          userId: ctx.userId // 認証情報から取得
+        }
+      })
+    })
+})
+```
+
+### 更新（update）
+```ts
+export const postRouter = router({
+  update: userProcedure
+    .input(PostUpdateSchema)
+    .mutation(async ({ input }) => {
+      return await postRepository.update({
+        where: { id: input.id },
+        data: input
+      })
+    })
+})
+```
+
+### 削除（delete）
+```ts
+export const postRouter = router({
+  delete: userProcedure
+    .input(z.object({ id: z.string() }))
+    .mutation(async ({ input }) => {
+      return await postRepository.delete({
+        where: { id: input.id }
+      })
+    })
+})
+```
+
+# テスト
+仕様が複雑なとき、関数の利用ケースが複数があるときはテストを書いてください。

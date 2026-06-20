@@ -1,0 +1,298 @@
+---
+description: React のコンポーネント作成および状態管理に関するルール。TypeScript実装、Composableパターンの採用、不要な useState/useEffect の排除などを定義。
+globs: src/**/*.{jsx,tsx}
+---
+# React のルール
+
+- コンポーネントは常に TypeScript で実装し、React.FC の型指定は行わず、const で定義する。
+- コンポーネントは Composable なパターンに従い、関連するロジックはカスタムフックや高階コンポーネント（HOC）でまとめる。
+- 宣言的な JSX を記述し、レンダリングロジックはシンプルに保つ。
+- 不要な useState や useEffect の使用は避け、computed state、useMemo、useCallback を活用して再レンダリングを最小限にする。
+- DOM の直接操作は避け、React の状態管理と再レンダリングロジックに従う。
+- データの更新・削除・送信などのミューテーション操作を行うボタンには必ず二重クリック防止処理を実装する。
+- フォーム検証は Zod と react-hook-form を組み合わせて行う。
+- このプロジェクトでは src/app/api を使用せず、/server/router に定義した tRPC ルーターを利用する。
+- コンポーネントとスタイリングには Mantine UI を使用する。
+
+
+# Notionコーディングマニュアル
+
+## コンポーネントファイルの頭文字を大文字に統一する
+ファイル名とコンポーネント名をアッパーキャメルケースに統一する
+
+```tsx
+❌ 
+export const hoge_page = () => {
+  ...
+}
+
+⭕
+export const Hoge_page = () => {
+  ...
+}
+```
+
+---
+
+## コンポーネントの書き方を統一する
+
+import→ type→定数→コンポーネント宣言(変数・フック系→関数→JSX)
+
+```tsx
+// import 記載箇所
+import ...
+import ...
+
+// ファイル内で使用する型宣言
+type HogeParams {
+  name: string
+  value: string
+}
+
+// 定数宣言(外部宣言もここで)
+const HOGE_CONST = "HogeHoge"
+export const EXPORT_HOGE_CONST = "Export hogehoge"
+
+// コンポーネント宣言
+export const HogeComponent = () => {
+	// 変数、フック、use~系
+	const hoge = "hoge"
+	const [msg, setMsg] = useState<string>("")
+	
+	// コンポーネント内関数(イベントハンドリング、コンポーネント内だけの関数等)
+	const handleButtonClick = async(e) => {
+		...
+	}
+	
+	const convertDate = useCallback((date) = > {
+	  ...
+	}, [])
+	
+	// JSX部
+	return (
+	  <Text>
+	     ...
+	  </Text>
+	)
+}
+```
+
+- 理由：どこになにがあるかを共通化することによって、誰が見ても保守しやすくなる
+
+---
+
+## イベントハンドラにはuseCallback、データの加工にはuseMemoを使用する
+
+```tsx
+❌
+const handlerClick = () => {
+	console.log('done click')
+}
+const sortedRows = srcData.sort((a, b) => { return a > b })
+
+⭕
+// イベントハンドラは変数が変わったからで再生成する必要はほぼない
+// もし、再生成するトリガーがあるなら、第二引数に変数名を追加する
+const handlerClick = useCallback(() => {
+	console.log('done click')
+}, [])
+// 第二引数が変更された時点で更新処理が走るため、useEffectより効率的
+const sortedRows = useMemo(() => {
+	return srcData.sort((a, b) => { return a > b })
+}, [srcData])
+```
+
+- 理由：画面の再描画で関数自体の再生成を防ぐことにより、ページの処理効率を上げられる
+    - プログラミングにおいて、メモリ確保・解放処理が重いのは共通のため、関数なり、データの生成を多用するほど処理効率が悪くなるのは共通である
+    - 使用しない方がいいパターンもあるが、極力Reactにキャッシュさせるようにしよう
+
+---
+
+## React Server Componentsが利用できるところは利用する
+
+- Client Side RenderingとServer Side Rendering
+    - Client Side Rendering
+        - Webサーバーにリクエストが到達したとき、生のソースファイル準拠のJavaScriptコードをレスポンスする
+        - 生のソースファイル準拠のJavaScriptコードをレスポンスするため、Webサーバー側の負荷が低い
+        - ブラウザ側でJavaScriptコードを実行するため、ブラウザの処理負荷が高くなり、完全に描画完了までに時間がかかるようになる
+    - Server Side Rendering
+        - Webサーバーにリクエストが到達したとき、生のソースファイルを実行し、HTMLデータをレスポンスする
+        - 加工済みのHTMLデータをブラウザで処理するため、JavaScriptの実行時間がほぼなくなる
+        - Webサーバー側でJavaScriptコードを実行するため、リクエスト～レスポンスまでの時間がかかるようになる
+    - しかし…
+        - CSR・SSRのどちらかだけだとブラウザの描画完了に時間がかかる、又はWebサーバーの処理に時間がかかる、とメリットの割にデメリットも大きい…
+        →解決法: React Sever ComponentsというCSRとSSRの両方を生かす仕組み
+- React Server Components
+    - クライアントコンポーネント
+        - ファイル冒頭に「’use client’」と記載すると、CSR指定になる
+            
+            ```tsx
+            // use clientを指定する
+            'use client'
+            
+            // CSR指定となって、このままブラウザでロードされる
+            export default HogePage = () => { ... }
+            ```
+            
+    - サーバーコンポーネント
+        - ファイル冒頭が以下に該当する場合、SSR指定になる
+            - 「’use client’」と記載しない
+                
+                ```tsx
+                // use clientを指定しない
+                
+                // SSR指定となって、Webサーバー内で処理される
+                export default HogePage = () => { ... }
+                ```
+                
+            - 「’use server’」と記載する
+                
+                ```tsx
+                // use serverと指定する
+                'use server'
+                
+                // SSR指定となって、Webサーバー内で処理される
+                export default HogePage = () => { ... }
+                ```
+                
+    - 関数のSSR指定
+        - 例外として、クライアントコンポーネント内にSSR指定したい場合は、
+        関数ブロックの冒頭に「’use server’」を記載する
+            
+            ```tsx
+            // CSR指定
+            'use client'
+            
+            // クライアントコンポーネント
+            export default HogePage = () => {
+            
+            	const loadData = () => {
+            		'use server'
+            		
+            		// この関数ブロック以下の処理をWebサーバー内で処理するようになる
+            		...
+            	}
+            }
+            ```
+            
+    - サーバーコンポーネント化するべきパターン
+        - データベースから読込み専用でデータを取得する場合
+            - 追加・更新・削除が起こり、頻繁に一覧に更新がかかる操作があり得る場合は、tRPCに逐次問い合わせした方が早い
+        - データベースからセレクトボックスの元データを取得する場合
+            - フィルター条件なしで十万レベルのデータ量がある場合は避けた方がいい
+        - セッションデータに含まれる情報を利用したい場合
+    - クライアントコンポーネントにすべきパターン
+        - 頻繁に更新する必要があるデータリストがある場合
+        - LocalStorage/SessionStoraを利用する場合
+            - 深い話をするとwindow.~と書く必要があるコードは、Webサーバー側で処理できないため、クライアントコンポーネント一択になる
+
+---
+
+### 二重クリック防止処理は必ず実装する
+
+- Mantine UIのLoadingOverlayを活用する
+- もしくは、各Form系コンポーネント利用時にはdisabled = trueなどのスイッチングを行うことも視野に入れること
+
+---
+
+### 親コンポーネントから子→孫→ひ孫…とPropsのドリリングをしない
+
+- 理由：
+    - 全体の処理を把握するのに時間を要する
+    - 親からデータ取得するよりも、子でデータ取得した方がコードがコンパクトになる可能性がある
+- 対策：
+    - 同じ引数をページTSXから数えて3段階以上ドリリングしている場合はコンポーネント構造を見直す
+
+---
+
+## グローバルでのファイルの読み込みは行わない（サーバーコンポーネント側）
+
+```jsx
+❌
+// ローカルフォントファイルのパスを設定
+const fontPath = path.resolve('public/font/NotoSansJP-Bold-WebSubset.woff')
+// フォントファイルの読み込み
+const fontData = fs.readFileSync(fontPath)
+
+const test = () => {
+  const svg = svgData(content, fontData)
+  return svg
+}
+
+⭕
+const createSVG = async (content) => {
+  try {
+    // ローカルフォントファイルのパスを設定
+    const fontPath = path.resolve('public/font/NotoSansJP-Bold-WebSubset.woff');
+    // フォントファイルの非同期読み込み
+    const fontData = await fs.readFile(fontPath);
+    // SVGデータの作成
+    const svg = await createSvgFromData(content, fontData);
+    
+    return svg;
+  } catch (error) {
+    console.error('Error creating SVG:', error);
+    throw error;  // 必要に応じてエラーをスロー
+  }
+};
+```
+
+理由：
+
+1. **パフォーマンス低下**:　アプリ起動時にすぐファイルを読み込むと、起動が遅くなり、ユーザーに悪い印象を与えることがあります。
+2. **メモリの無駄遣い**:　グローバルで読み込むと、常にメモリにデータが保持され、必要ないときでもリソースを消費します。
+3. **エラー処理が難しい**:　読み込みに失敗したときにエラーを適切に処理しづらく、予期しないクラッシュの原因になります。
+4. **テストがやりにくい**:　グローバルにすると、テストやデバッグの際に問題を再現しにくくなり、開発が複雑になります。
+5. **依存関係がわかりにくい**:　どこでファイルが必要かが明確でないため、コードの理解や修正がしにくくなります。
+
+対策
+
+- 必要な時に読み込むようにする
+    - 関数の呼び出し時など
+- エラーハンドリングを徹底する
+
+
+# tRPCクライアント
+
+## useQueryは取得だけ、useMutationは挿入・更新・削除を使用する
+
+- 取得でuseMutationを使っていた実例があったが、enabledやrefetchで制御してください
+
+---
+
+## 画面上で取得したデータを別のstateに保存しない
+
+- 理由：データの流れが特定しにくいため
+→dataを別名化する方が早いよね？
+
+```tsx
+❌
+const [userList, setUserList] = useState<User[] | null>(null)
+const { data } = clientApi.user.getList.useQuery()
+
+useEffect(() => {
+	if(data !== undefined && data !== null) {
+		setUserList(data)
+	}
+}, [data])
+```
+
+---
+
+## useQueryでの読み込みはisLoadingを同時に取得して活用する
+
+- 理由：無駄なstateを増やさないため
+
+```tsx
+⭕️
+const { data, isLoading } = clientApi.user.getList.useQuery()
+
+return (
+	<>
+		<LoadingOverray isLoading={isLoading} />
+		<Table>
+			...
+		</Table>
+	<>
+)
+```

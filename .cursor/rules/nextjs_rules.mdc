@@ -1,0 +1,101 @@
+---
+description: Next.js のルール。サーバーコンポーネントでのデータ取得、SSRの優先、export default の例外的使用、'use client' の最小化、複数非同期処理の並列実行などを定義。
+globs: src/**/*.{jsx,tsx}
+---
+# Next.js のルール
+
+- Next.js の App Router を使用し、サーバーコンポーネントでのデータ取得を優先して、レンダリング効率と SEO の向上を図る。
+- フレームワーク依存の export default は、Next.js のページコンポーネントなど例外的なケースのみ使用する。
+- 'use client' を最小限にし、サーバーコンポーネントと SSR を優先する。
+- 複数の非同期処理がある場合は、Promise.all を利用して並列処理することで、処理の待ち時間を短縮する。
+- window.locationの使用は厳禁とし、next/navigationのモジュールから遷移させる。
+
+
+
+# Notionコーディングマニュアル
+
+### 複数のデータを取得する場合は並列取得処理 `Promise.all` を使用する
+
+- 理由：
+    1. `await` で処理が一停止するため遅くなる。
+    2. 独立した操作を同時に実行することで、全体の実行時間を短縮できる
+    3.  `Promise.all` でいっぺんに取得すれば、
+    フェッチに最も時間のかかるデータ分だけ待機すれば良いことになる
+- 注意：
+    - prismaで記載された取得クエリだと、データ取得までに秒単位かかる可能性があるため、個々のクエリの実行時間を測定した上で採用する
+    - アクセスしても画面が真っ白な状態が続くようなら、クエリの実行時間を疑うこと
+
+```jsx
+❌
+const CategoryPage = async () => {
+  const caller = serverApi()
+
+  // カテゴリースラッグでフィルタリングされたガチャイベント一覧を取得
+  const gachaEvents = await caller.gachaEvent.listByCategory({
+    categorySlug: 'pokemon'
+  })
+
+  // カテゴリー一覧を取得
+  const categories = await caller.category.list()
+
+  // お知らせ一覧を取得
+  const announcements = await caller.announcement.list()
+
+  return (
+    <GachaEventList
+      gachaEvents={gachaEvents as GachaEventWithItems[]}
+      categories={categories}
+      announcements={announcements}
+    />
+  )
+}
+
+⭕
+const CategoryPage = async () => {
+  const caller = serverApi()
+
+  // Promise.all で一括取得
+  const [gachaEvents, categories, announcements] = await Promise.all([
+    caller.gachaEvent.listByCategory({ categorySlug: 'pokemon' }),
+    caller.category.list(),
+    caller.announcement.list()
+  ])
+
+  return (
+    <GachaEventList
+      gachaEvents={gachaEvents as GachaEventWithItems[]}
+      categories={categories}
+      announcements={announcements}
+    />
+  )
+}
+```
+
+**参考記事**
+
+[[メモ]Promise.allの各非同期関数の結果は配列で取得できる - Qiita](https://qiita.com/niisan-tokyo/items/4ec961ee3f163b2dc4e7)
+
+---
+
+### window.locationの使用を厳禁とし、next/navigationのモジュールから遷移させる
+
+```tsx
+❌
+window.location.assign('/project-list')
+
+⭕クライアントコンポーネント
+import { useRouter } from 'next/navigation'
+...
+const router = useRouter()
+...
+router.push('/project-list')
+
+⭕サーバーコンポーネント(リダイレクトのみ)
+import { redirect } from 'next/navigation'
+...
+redirect('/login' as RouteLiteral)
+```
+
+理由: 
+
+- ローカル環境とデプロイ環境で遷移に差異が出るため

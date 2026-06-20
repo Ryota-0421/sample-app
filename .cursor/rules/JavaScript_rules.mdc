@@ -1,0 +1,148 @@
+---
+description:  全般 / JavaScriptのコーディングルール。export default の使用制限、定数の記述方法、非同期処理の実装方法などを定義。
+globs: **/*.{js,ts,jsx,tsx}
+---
+# 全般 / JavaScript のルール
+
+- export default は、Next.js のページなど例外的なケースを除き使用しない。
+- 定数はアッパースネークケースで関数外に記述し、定数であることを明示する。
+- 複数の引数を持つ関数はオブジェクト引数にして、引数の順番に依存しない設計とする。
+- then の代わりに await を使用し、await と then の併用は禁止する。
+- サーバー側でのグローバルなファイルの読み込みは避け、必要なときに動的インポートする。
+- map 関数の key には index を使用せず、適切なキーがない場合は crypto.randomUUID() を利用する。
+- forEach の使用は避け、for...of ループを用いる。
+- button タグには必ず type="button" を指定し、onClick イベントがある場合はキーボード操作用のイベントハンドラも実装する。
+
+
+# コーディングマニュアル（Notionの貼り付け）
+
+## export defaultではなくnamed exportを使う
+
+```tsx
+❌ export default hoge
+❌ export default function hoge()
+
+⭕ export const hoge
+⭕ export function hoge() ...
+```
+
+- 理由：呼び出し側の命名が面倒＆統一されない可能性があるため。
+- 例外：Nextjsのpageなどフレームワークにてexport defaultを使わなければならないケース
+- 奨励：必要なものだけnamed export化する
+
+---
+
+## 変数宣言時は必ず初期化する
+
+```tsx
+❌ let hoge
+
+⭕ let hoge = "hoge"
+⭕ let hoge: string | undefined = undefined
+```
+
+- 補足: 初期値nullの場合は、どのデータ型入る予定かを必ず型宣言する
+
+---
+
+## 共通利用する定数はアッパースネークケース、
+且つトップレベルに書く
+
+```tsx
+❌
+function a (){
+  const hogeFuga = "hogeFuga"
+}
+
+⭕
+const HOGE_FUGA = "hogeFuga"
+
+function a () {
+  ...
+}
+```
+
+- 理由：アッパースネークケースだと呼び出し側が定数かどうかわかりやすい。
+
+---
+
+## 引数が2つ以上ある関数はオブジェクト引数にする
+
+```tsx
+❌
+const getHoge = (page:number,limit:number) => {}
+
+⭕
+const getHoge = ({page,limit}:{page:number,limit:number}) => {}
+
+👍
+type HogeParams = {
+  page: number
+  limit: number
+}
+const getHoge = ({page, limit}: HogeParams) => {}
+```
+
+- 理由：引数の順番の暗記不要にする（順番はマジックナンバーなので避ける）
+- 奨励：引数のtype宣言をトップレベルにしておく(関数宣言で横長or縦長になるのを防ぐ)
+
+---
+
+## Promise.then/catchではなく、async/awaitのみを使用する
+
+```tsx
+❌
+getHoge().then((result) => {
+  // 処理	
+}).catch((e)=>{
+  // エラー処理
+}).finally(() => {
+})
+
+❌併用
+await result.then((result) => {}).catch((e)=>{})
+
+⭕
+try{
+	const res = await getHoge()
+	// 処理
+} catch(e){
+	// エラー処理
+} finally {
+	// 後処理
+}
+```
+
+- 理由：Promiseとasync/awaitを混在してしまうと、可読性が失われるため
+- 補足：Promise.finallyと同様の実装をしたい場合は、try/catch/finallyを組み合わせる
+
+---
+
+---
+
+### フロントの日付・日時データはJST基準で行う
+
+- 日付(Date)については、YYYY-MM-DD 00:00:00.000で入力を行う
+- 日時(DateTime)については、YYYY-MM-DD HH:mm:ss.sssで入力を行う
+- 理由：Supabase Database基準では、Date型はUTCでデータを挿入するため+9hが外れるが、DBから取得しフロント側でDate型に変換されると+9hされるため
+
+---
+
+### 既にある変数名をブロック内で再利用しない
+
+- 理由：コードをよく読まないと、変数スコープが明瞭にならないため
+
+```tsx
+❌
+import { prisma } from '~/prisma/prismaClient'
+
+...
+	async updateUserInfo(data: User) {
+		await prisma.$transaction(async (primsa) => {
+			...
+		}
+	}
+...
+```
+
+この例では`prisma` がブロックごとに定義されていてわかりにくい。
